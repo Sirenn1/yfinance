@@ -15,7 +15,14 @@ gold/*.csv
 *.tfstate
 *.tfstate.*
 .terraform/
+.terraform.lock.hcl
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+tfplan
 target/
 logs/
 dbt_packages/
+.user.yml
 reference/baseline_data/
