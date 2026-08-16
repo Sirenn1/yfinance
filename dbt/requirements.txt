@@ -1,0 +1,2 @@
+dbt-athena>=1.11,<2.0
+botocore[crt]>=1.34
