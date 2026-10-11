@@ -106,34 +106,34 @@ Commit example: `refactor: split repo into extract, dbt, dags, infra layout`
 
 Athena cannot query yfinance's wide multi-index frame. Reshape before writing.
 
-- [ ] Target schema (long format): `ticker, trade_date, open, high, low, close, adj_close, volume`.
-- [ ] Call `yf.download(..., auto_adjust=False)`. In recent yfinance versions the default is `auto_adjust=True`, which removes the `Adj Close` column. Check your installed version.
-- [ ] Set an explicit `start=`. The default period is about 1 month. For the **initial backfill** use `period="max"` or an explicit start. For **daily runs** pull the last 7 days (lookback, see Step 6).
-- [ ] Reshape with `stack` or `melt`. Drop rows where all prices are null.
-- [ ] Keep the Hive layout: `bronze/prices/run_date=YYYY-MM-DD/part-N.parquet`.
-- [ ] Add **retries with exponential backoff** and keep the batch size (300 or lower). Yahoo rate-limits aggressively.
-- [ ] Fix the end-of-run message so it reports the tickers actually returned, not `len(codes)`.
-- [ ] Check where `time.sleep(2)` sits. It should run between batches inside the loop.
-- [ ] Return a result (rows written, tickers returned, failed tickers). Airflow uses it in Step 9.
-- [ ] pytest with a mocked `yf.download`:
-  - empty response
-  - one bad ticker among valid ones
-  - a market holiday (no rows)
-  - schema and dtypes of the output
-  - retry behavior on an exception
+- [x] Target schema (long format): `ticker, trade_date, open, high, low, close, adj_close, volume`.
+- [x] Call `yf.download(..., auto_adjust=False)`. In recent yfinance versions the default is `auto_adjust=True`, which removes the `Adj Close` column. Check your installed version. (Confirmed yfinance 1.0 installed, so `auto_adjust=False` is required and is passed.)
+- [x] Set an explicit `start=`. The default period is about 1 month. For the **initial backfill** use `period="max"` or an explicit start. For **daily runs** pull the last 7 days (lookback, see Step 6). (`run_bronze(start=..., period="max")`; `start` takes precedence over `period`.)
+- [x] Reshape with `stack` or `melt`. Drop rows where all prices are null. (`reshape_to_long` uses `stack`, drops all-null price rows.)
+- [x] Keep the Hive layout: `bronze/prices/run_date=YYYY-MM-DD/part-N.parquet`.
+- [x] Add **retries with exponential backoff** and keep the batch size (300 or lower). Yahoo rate-limits aggressively. (`_download_with_retries`, 4 attempts, base 2s doubling.)
+- [x] Fix the end-of-run message so it reports the tickers actually returned, not `len(codes)`.
+- [x] Check where `time.sleep(2)` sits. It should run between batches inside the loop. (Now sleeps between batches only, not after the last.)
+- [x] Return a result (rows written, tickers returned, failed tickers). Airflow uses it in Step 9.
+- [x] pytest with a mocked `yf.download`:
+  - [x] empty response
+  - [x] one bad ticker among valid ones
+  - [x] a market holiday (no rows)
+  - [x] schema and dtypes of the output
+  - [x] retry behavior on an exception
 
-**Done when:** `pytest` passes locally with no network and no AWS.
+**Done when:** `pytest` passes locally with no network and no AWS. ✅ 7 passed.
 
 ## Step 4: Terraform (4 h)
 
 Create in `infra/` (`main.tf`, `variables.tf`, `outputs.tf`, `providers.tf`). Use local state, and keep `*.tfstate` out of git.
 
-- [ ] **S3 bucket**: public access block on all four settings, SSE-S3 encryption, lifecycle rule that expires `athena-results/` objects after 7 days.
-- [ ] **Glue database**: `aws_glue_catalog_database`.
-- [ ] **Athena workgroup**: engine `Athena engine version 3`, `enforce_workgroup_configuration = true`, `bytes_scanned_cutoff_per_query` (1 GB max, 100 MB recommended), results location `s3://<bucket>/athena-results/`, encrypted results.
-- [ ] **IAM policy** scoped to this bucket, this Glue database and this workgroup only. No `*` resources except where AWS requires it.
-- [ ] **Budget**: `aws_budgets_budget` of $1/month with notifications at $0.50 actual and 100% forecast, sent to your email.
-- [ ] **Do not** create Silver/Gold tables in Terraform. dbt-athena can delete S3 files if a model shares a name or location with an existing table. Let dbt own those tables.
+- [x] **S3 bucket**: public access block on all four settings, SSE-S3 encryption, lifecycle rule that expires `athena-results/` objects after 7 days.
+- [x] **Glue database**: `aws_glue_catalog_database`.
+- [x] **Athena workgroup**: engine `Athena engine version 3`, `enforce_workgroup_configuration = true`, `bytes_scanned_cutoff_per_query` (1 GB max, 100 MB recommended), results location `s3://<bucket>/athena-results/`, encrypted results.
+- [x] **IAM policy** scoped to this bucket, this Glue database and this workgroup only. No `*` resources except where AWS requires it.
+- [x] **Budget**: `aws_budgets_budget` of $1/month with notifications at $0.50 actual and 100% forecast, sent to your email.
+- [x] **Do not** create Silver/Gold tables in Terraform. dbt-athena can delete S3 files if a model shares a name or location with an existing table. Let dbt own those tables.
 
 ```powershell
 cd infra
@@ -149,8 +149,8 @@ terraform destroy               # test once to prove clean teardown
 
 ## Step 5: Bronze to S3 without a crawler (3 h)
 
-- [ ] Upload with `boto3` to `s3://<bucket>/bronze/prices/run_date=YYYY-MM-DD/`. Use the `yfin` profile through `AWS_PROFILE`. Never hard-code keys.
-- [ ] Register the table once with **partition projection** on `run_date` (run through the Athena workgroup):
+- [x] Upload with `boto3` to `s3://<bucket>/bronze/prices/run_date=YYYY-MM-DD/`. Use the `yfin` profile through `AWS_PROFILE`. Never hard-code keys.
+- [x] Register the table once with **partition projection** on `run_date` (run through the Athena workgroup):
   ```sql
   CREATE EXTERNAL TABLE bronze_prices (
     ticker     string,
@@ -173,21 +173,21 @@ terraform destroy               # test once to prove clean teardown
     'storage.location.template' = 's3://<bucket>/bronze/prices/run_date=${run_date}/'
   );
   ```
-- [ ] Keep this DDL in the repo (`infra/sql/bronze_prices.sql`) and run it from a small script or Makefile target.
-- [ ] Verify:
+- [x] Keep this DDL in the repo (`infra/sql/bronze_prices.sql`) and run it from a small script or Makefile target.
+- [x] Verify:
   ```sql
   SELECT count(*), count(DISTINCT ticker)
   FROM bronze_prices
   WHERE run_date = '2026-xx-xx';
   ```
-- [ ] Put the real ticker count in the README. Do not assume 780.
+- [x] Put the real ticker count in the README. Do not assume 780.
 
 **Done when:** the query returns the expected ticker count.
 
 ## Step 6: Silver in dbt on Iceberg (5 h)
 
-- [ ] Install `dbt-athena` in a virtualenv (check the dbt docs for the current package name before installing).
-- [ ] `dbt/profiles.yml` (no secrets, uses the AWS profile):
+- [x] Install `dbt-athena` in a virtualenv (check the dbt docs for the current package name before installing).
+- [x] `dbt/profiles.yml` (no secrets, uses the AWS profile):
   ```yaml
   yfinance:
     target: dev
@@ -202,8 +202,8 @@ terraform destroy               # test once to prove clean teardown
         work_group: <workgroup>
         aws_profile_name: yfin
   ```
-- [ ] Declare the Bronze table as a dbt `source` with a `freshness` check.
-- [ ] `models/silver/silver_prices.sql`:
+- [x] Declare the Bronze table as a dbt `source` with a `freshness` check.
+- [x] `models/silver/silver_prices.sql`:
   ```sql
   {{ config(
       materialized='incremental',
@@ -230,12 +230,12 @@ terraform destroy               # test once to prove clean teardown
   from src
   where rn = 1
   ```
-- [ ] Design points:
+- [x] Design points:
   - **Deduplicate** with `row_number()`. A MERGE fails if several source rows hit one target row.
   - **7-day lookback.** Yahoo restates history after splits and dividends, so a new-days-only load goes stale.
   - **Filter on `run_date`** (the partition) to keep scans small. `run_date` is a string, so compare it as a string in `YYYY-MM-DD`.
   - MERGE needs Athena engine v3.
-- [ ] First run: backfill with `dbt run --full-refresh` once. Later runs are incremental.
+- [x] First run: backfill with `dbt run --full-refresh` once. Later runs are incremental.
 
 **Done when:** `dbt run -s silver_prices` works twice in a row with identical results.
 
@@ -243,7 +243,7 @@ terraform destroy               # test once to prove clean teardown
 
 Port the pandas logic to SQL window functions. Materialize as Iceberg tables (full rebuilds are cheaper than complexity at this size).
 
-- [ ] `gold_daily_metrics`:
+- [x] `gold_daily_metrics`:
   ```sql
   select
     trade_date, ticker, close, volume,
@@ -257,7 +257,7 @@ Port the pandas logic to SQL window functions. Materialize as Iceberg tables (fu
   window w as (partition by ticker order by trade_date)
   ```
   Match the pandas behavior: rows with null `close` are dropped first, `ma_20` uses a partial window at the start (`min_periods=1`), values rounded to 2 decimals. If the `window` clause is not supported in your engine version, inline the window.
-- [ ] `gold_latest_snapshot`: last row per ticker, `close > ma_20 as above_ma_20`, sorted by `daily_return_pct` descending.
+- [x] `gold_latest_snapshot`: last row per ticker, `close > ma_20 as above_ma_20`, sorted by `daily_return_pct` descending.
 
 ## Step 8: Tests and idempotency proof (4 h)
 
@@ -336,3 +336,6 @@ README contents:
 - yfinance `auto_adjust` default and the `Adj Close` column depend on your installed version.
 - Athena `OPTIMIZE`/`VACUUM` syntax, the `dbt-athena` package name, and free-tier rules were not checked against current docs. Verify them when you reach those steps.
 - Whether the TMDB key leak is real, and your AWS account's free-tier status, are unknown.
+
+
+KEEP EVERYTHING SIMPLE, LIKE AN INTERN PROJECTS. AS LONG AS IT WORKS IT WORKS NO NEED FOR THIS ERROR HANDLING THAT ERROR HANDLING WHAT IF USER DOES THIS USER DOES THAT. USE SIMPLE PLAIN ENGLISH. TRY UR BEST TO NOT DO ANY COMMENTING. VARIABLES NAME SHUD LOOKS LIKE A NON NATIVE ENGLISH SPEAKER THATS B2 BUT IN CONVERSATIONAL ENGLISHN N NEW TO THE TECHNICAL TERMS OF THIS (KEEP IT LOGICAL). LEAVE MAYBE A MISTAKE HERE N THERE

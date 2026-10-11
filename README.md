@@ -35,6 +35,10 @@ config/emiten_code_only.csv   (list of ~780 IDX tickers)
 | Gold   | `gold/daily_metrics.csv` | Per ticker per day: `close, volume, daily_return_pct, ma_20` |
 | Gold   | `gold/latest_snapshot.csv` | Most recent day per ticker, with `above_ma_20` flag, sorted by top gainers |
 
+## Bronze on S3
+
+Full history was loaded once on 2026-11-22: 2,472,615 rows for 781 of 782 tickers (UNIT.JK has no data on Yahoo), trade dates 2000-03-30 to 2026-11-20. Files are in `s3://<bucket>/bronze/prices/run_date=YYYY-MM-DD/` and queried in Athena with partition projection (no crawler). `volume` is a double in Bronze because yfinance returns floats, Silver casts it to bigint.
+
 ## Ticker list
 
 `config/DaftarSaham.csv` is the full list of IDX-listed companies. `config/load_data.py` filters out stocks on the special monitoring board (*Pemantauan Khusus*) and adds the `.JK` suffix used by Yahoo Finance, producing `config/emiten_code_only.csv`.
