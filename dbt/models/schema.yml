@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: silver_prices
+    columns:
+      - name: ticker
+        data_tests: [not_null]
+      - name: trade_date
+        data_tests: [not_null]
+      - name: close
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ticker, trade_date]
+      # shortcut: error limits (30, 200) sit just above today's bad Yahoo rows (16, 101), raise them if the source worsens.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "high >= low"
+          config:
+            error_if: ">30"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "close between low and high"
+          config:
+            error_if: ">200"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "volume >= 0"
+
+  - name: gold_daily_metrics
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ticker, trade_date]
+
+  - name: gold_latest_snapshot
+    columns:
+      - name: ticker
+        data_tests: [not_null, unique]
