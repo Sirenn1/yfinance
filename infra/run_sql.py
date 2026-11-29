@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def run_sql(sql_text):
+def run_sql(sql_text, fetch=True):
     session = boto3.Session(profile_name=os.environ["AWS_PROFILE"], region_name=os.environ["AWS_REGION"])
     athena = session.client("athena")
 
@@ -33,6 +33,9 @@ def run_sql(sql_text):
 
     scanned_mb = info["Statistics"]["DataScannedInBytes"] / 1024 / 1024
     print(f"scanned: {scanned_mb:.2f} MB")
+
+    if not fetch:
+        return query_id
 
     result = athena.get_query_results(QueryExecutionId=query_id)
     rows = [[col.get("VarCharValue") for col in row["Data"]] for row in result["ResultSet"]["Rows"]]

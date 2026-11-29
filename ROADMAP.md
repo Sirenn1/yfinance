@@ -261,14 +261,14 @@ Port the pandas logic to SQL window functions. Materialize as Iceberg tables (fu
 
 ## Step 8: Tests and idempotency proof (4 h)
 
-- [ ] dbt tests (install `dbt_utils`):
+- [x] dbt tests (install `dbt_utils`):
   - `not_null` on `ticker`, `trade_date`, `close`
   - `dbt_utils.unique_combination_of_columns` on (`ticker`, `trade_date`)
   - `high >= low` and `close between low and high` (custom or `dbt_utils.expression_is_true`)
   - `volume >= 0`
   - source freshness on Bronze
-- [ ] **Idempotency test** (`tests/test_idempotency.py`): run the pipeline twice for the same date, then compare before/after: `count(*)`, `count(distinct (ticker, trade_date))`, `sum(close)`, `sum(volume)`. Assert they are identical. Keep this in the repo. It is the evidence for the "idempotent MERGE" claim.
-- [ ] **Reconciliation**: compare dbt Gold with the pandas reference output for the same date range. Join on (`ticker`, `date`), compare `daily_return_pct` and `ma_20` within 0.01. Report the match rate in the README.
+- [x] **Idempotency test** (`tests/test_idempotency.py`): run the pipeline twice for the same date, then compare before/after: `count(*)`, `count(distinct (ticker, trade_date))`, `sum(close)`, `sum(volume)`. Assert they are identical. Keep this in the repo. It is the evidence for the "idempotent MERGE" claim.
+- [x] **Reconciliation**: compare dbt Gold with the pandas reference output for the same date range. Join on (`ticker`, `date`), compare `daily_return_pct` and `ma_20` within 0.01. Report the match rate in the README.
   - Expect small differences if yfinance restated prices between the two pulls. Use the same Bronze data for both when you test.
 
 ## Step 9: Airflow in Docker (5 h)

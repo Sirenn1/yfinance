@@ -39,6 +39,12 @@ config/emiten_code_only.csv   (list of ~780 IDX tickers)
 
 Full history was loaded once on 2026-11-22: 2,472,615 rows for 781 of 782 tickers (UNIT.JK has no data on Yahoo), trade dates 2000-03-30 to 2026-11-20. Files are in `s3://<bucket>/bronze/prices/run_date=YYYY-MM-DD/` and queried in Athena with partition projection (no crawler). `volume` is a double in Bronze because yfinance returns floats, Silver casts it to bigint.
 
+## Checks
+
+- Idempotency: running `dbt run -s silver_prices` again leaves the table the same. Row count (2,472,615), unique (ticker, trade_date), tickers (781), `sum(close)` and `sum(volume)` are identical before and after. Test: `RUN_AWS_TESTS=1 pytest tests/test_idempotency.py` (hits AWS, skipped by default).
+- Reconciliation (`python -m reference.reconcile`): dbt Gold against the old pandas logic on the same Bronze data, all 2,472,615 rows, `daily_return_pct` and `ma_20` within 0.01: 100% match. Against the old reference CSV (2,317 rows with a full 20 day window): 97.1% match. All 67 mismatches are in the 23 tickers where Yahoo restated the close between the two pulls.
+- dbt tests: 8 pass and 2 warn. Yahoo has 16 rows with `high < low` and 101 rows with `close` outside `low`/`high` (mostly 2007-02-02), the same in raw Bronze. They only warn, and fail above 30 and 200.
+
 ## Ticker list
 
 `config/DaftarSaham.csv` is the full list of IDX-listed companies. `config/load_data.py` filters out stocks on the special monitoring board (*Pemantauan Khusus*) and adds the `.JK` suffix used by Yahoo Finance, producing `config/emiten_code_only.csv`.
