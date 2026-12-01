@@ -273,17 +273,17 @@ Port the pandas logic to SQL window functions. Materialize as Iceberg tables (fu
 
 ## Step 9: Airflow in Docker (5 h)
 
-- [ ] `docker/docker-compose.yml`: `apache/airflow` with `LocalExecutor` and a Postgres container.
-- [ ] Mount `~/.aws` read-only and set `AWS_PROFILE`. Do not copy keys into the image.
-- [ ] Dockerfile: install dbt **in its own virtualenv** (e.g. `/opt/dbt-venv`) and call it from `BashOperator`. Airflow and dbt have conflicting dependencies, so do not install both in one environment.
-- [ ] DAG `dags/yfinance_lakehouse.py`:
+- [x] `docker/docker-compose.yml`: `apache/airflow` with `LocalExecutor` and a Postgres container.
+- [x] Mount `~/.aws` read-only and set `AWS_PROFILE`. Do not copy keys into the image.
+- [x] Dockerfile: install dbt **in its own virtualenv** (e.g. `/opt/dbt-venv`) and call it from `BashOperator`. Airflow and dbt have conflicting dependencies, so do not install both in one environment.
+- [x] DAG `dags/yfinance_lakehouse.py`:
   ```
   extract_to_s3 -> validate_bronze -> dbt_build (silver, tests, gold, tests)
   ```
-- [ ] Schedule weekdays after the IDX close: `30 17 * * 1-5` in `Asia/Jakarta`, `catchup=False`.
-- [ ] `retries=2` with a retry delay. Add a **no-data path** for holidays: if the extract returns zero rows, skip the downstream tasks (`ShortCircuitOperator`) instead of failing.
-- [ ] `validate_bronze`: check row count and ticker count are above a minimum before dbt runs.
-- [ ] Keep the machine awake at 17:30 on run days, or trigger manually.
+- [x] Schedule weekdays after the IDX close: `30 17 * * 1-5` in `Asia/Jakarta`, `catchup=False`.
+- [x] `retries=2` with a retry delay. Add a **no-data path** for holidays: if the extract returns zero rows, skip the downstream tasks (`ShortCircuitOperator`) instead of failing.
+- [x] `validate_bronze`: check row count and ticker count are above a minimum before dbt runs.
+- [x] Keep the machine awake at 17:30 on run days, or trigger manually.
 
 **Done when:** two scheduled (or manually triggered) runs succeed. Take a DAG screenshot.
 
