@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: yfinance
+    tables:
+      - name: prices
+        identifier: bronze_prices
+        loaded_at_field: "cast(run_date as timestamp)"
+        freshness:
+          warn_after: {count: 3, period: day}
+          error_after: {count: 7, period: day}
+          filter: "run_date >= cast(date_add('day', -30, current_date) as varchar)"

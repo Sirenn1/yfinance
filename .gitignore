@@ -5,14 +5,24 @@ venv/
 .DS_Store
 
 # Generated pipeline data
+extract/bronze/
 bronze/run_date=*/
 silver/*.csv
 gold/*.csv
+.pytest_cache/
 
 .env
 *.tfstate
 *.tfstate.*
 .terraform/
+.terraform.lock.hcl
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+tfplan
 target/
 logs/
 dbt_packages/
+.user.yml
+reference/baseline_data/
